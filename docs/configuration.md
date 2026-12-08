@@ -57,11 +57,11 @@ traceid process --video input.mp4 --config configs/default.yaml --set stitching.
 
 ## `stitching`
 
-See [architecture.md](architecture.md#stage-4-tracklet-stitching) for the cost formula.
+See [architecture.md](architecture.md#stage-4-tracklet-stitching) for the cost formula. The weights are normalised to sum to 1 when the config loads, so only their ratios matter.
 
 | Key | Type | Default | Description |
 |---|---|---|---|
-| `method` | str | `hungarian` | `hungarian` or `agglomerative` |
+| `method` | str | `hungarian` | `hungarian` or `agglomerative`. Solver for the first pass only. Re-stitching after a correction always uses `agglomerative` |
 | `appearance_weight` | float | `0.6` | Weight of appearance distance |
 | `temporal_weight` | float | `0.2` | Weight of gap length |
 | `motion_weight` | float | `0.2` | Weight of exit/entry implausibility |
@@ -94,7 +94,7 @@ See [architecture.md](architecture.md#stage-4-tracklet-stitching) for the cost f
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `render_video` | bool | `true` | Write `highlighted.mp4` |
-| `privacy_mode` | str | `none` | `none`, `blur_others`, `blur_target` |
+| `privacy_mode` | str | `blur_others` | `blur_others`, `blur_target`, `none`. Applies to the rendered video, clips, and report key frames. The web review page uses the same default (see [ethics.md](ethics.md)) |
 | `export_clips` | bool | `true` | Write one clip per appearance |
 | `clip_padding_seconds` | float | `1.0` | Extra time before and after each clip |
 
@@ -103,7 +103,7 @@ See [architecture.md](architecture.md#stage-4-tracklet-stitching) for the cost f
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `format` | str | `pdf` | `pdf` or `html` |
-| `min_confidence` | float | `0.6` | Entries below this are flagged "Needs review" |
+| `min_confidence` | float | `0.6` | Entries below this are flagged "Needs review". The confidence is uncalibrated (see [architecture.md](architecture.md#identity-confidence)); tune this value on the custom long-occlusion set |
 | `keyframes_per_appearance` | int | `1` | Key frames saved per appearance |
 | `include_entry_exit_frames` | bool | `true` | Also include entry and exit thumbnails |
 | `include_crops` | bool | `true` | Include zoomed crops of the target |
@@ -166,7 +166,7 @@ activity:
 
 output:
   render_video: true
-  privacy_mode: none
+  privacy_mode: blur_others
   export_clips: true
   clip_padding_seconds: 1.0
 

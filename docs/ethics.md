@@ -29,7 +29,7 @@ Person re-identification finds and follows people in video. The same technology 
 | Safeguard | Default |
 |---|---|
 | Face recognition | **Off.** Must be enabled explicitly with `stitching.use_face: true` |
-| Privacy mode | Available: blur everyone except the target, or blur the target |
+| Privacy mode | **On.** Everyone except the target is blurred in rendered outputs and on the web review page (`output.privacy_mode: blur_others`). Can be set to `blur_target` or `none` |
 | Confidence scores | Always shown in the video, timeline, UI, and report |
 | "Needs review" flag | Report entries below `report.min_confidence` are flagged and never shown as confirmed |
 | Review status | The report records whether a human checked each appearance |

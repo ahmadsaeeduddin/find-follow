@@ -83,7 +83,7 @@ The API must be running (see [api/README.md](../api/README.md)).
 
 - Always show the confidence next to every match. Never hide low-confidence matches; mark them "Needs review".
 - Corrections take effect immediately: after accept / reject / add, refresh the timeline from the API response.
-- Privacy: the review page defaults to blurring people who are not the target candidate.
+- Privacy: the review page defaults to blurring people who are not the target candidate, matching the pipeline default `output.privacy_mode: blur_others`. `PrivacyToggle` can switch to the normal view. The query page shows everyone unblurred, because the user has to see people to click one.
 - The report page shows the limitations statement before download.
 
 ---

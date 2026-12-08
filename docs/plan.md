@@ -97,7 +97,7 @@ The live tracker for the project. **Update this file whenever something is done,
 | Hard constraints (overlap, max gap, max appearance distance) | ⬜ | |
 | Hungarian successor-assignment solver | ⬜ | |
 | Agglomerative clustering solver with cannot-links | ⬜ | |
-| Identity confidence per link / appearance | ⬜ | |
+| Identity confidence per link / appearance | ⬜ | `1 - cost/link_threshold`, weakest link on max spanning tree from anchor; see [architecture.md](architecture.md#identity-confidence) |
 | Custom long-occlusion set: 10 annotated videos | ⬜ | CVAT, MOT 1.1 export |
 | "+ Tracklet stitching" row of results table | ⬜ | |
 | First ablation table | ⬜ | |
@@ -118,10 +118,10 @@ The live tracker for the project. **Update this file whenever something is done,
 | Click query | ⬜ | |
 | Photo query | ⬜ | |
 | Text query (OpenCLIP) | ⬜ | |
-| `traceid query` CLI command | ⬜ | |
+| `traceid query` CLI command | ⬜ | Each query gets an ID and its own `queries/<query_id>/` folder |
 | Outputs: highlighted video, timeline, clips, trajectory, tracks.json | ⬜ | |
-| Privacy mode (blur others / blur target) | ⬜ | |
-| Human-in-the-loop correction (accept / reject / add) + partial re-stitching | ⬜ | |
+| Privacy mode (blur others / blur target) | ⬜ | Default `blur_others` |
+| Human-in-the-loop correction (accept / reject / add) + partial re-stitching | ⬜ | Re-stitching always uses the constrained agglomerative solver |
 | FastAPI app + Celery worker + Redis | ⬜ | See [api/README.md](../api/README.md) |
 | Next.js web app: upload, query, review, timeline | ⬜ | See [web/README.md](../web/README.md) |
 | Docker + docker-compose | ⬜ | |
@@ -189,6 +189,10 @@ Record design decisions so they are not re-argued later.
 |---|---|---|
 | 2026-12-08 | Appearance report is a "review aid", always showing confidence and review status | Matches are probabilistic; avoid presenting them as proof |
 | 2026-12-08 | Activity recognition is optional and off by default | Slow and less reliable than identity tracking |
+| 2026-12-08 | Identity confidence: `link_conf = clip(1 - cost/link_threshold, 0, 1)`; appearance confidence = weakest link on the max spanning tree path from the anchor tracklet × anchor confidence; stitching weights normalised to sum to 1 | The "Needs review" flag needs a defined score. The spanning tree works for both solvers. Uncalibrated for now; `min_confidence` is tuned on the custom set |
+| 2026-12-08 | `output.privacy_mode` defaults to `blur_others` everywhere (CLI, API, web review page) | The config said `none` and the web docs said blur. Blurring by default is the safer choice |
+| 2026-12-08 | Each query keeps its outputs in `runs/<run_id>/queries/<query_id>/`; CLI and API take a query ID (default: latest) | A single `results/` folder let a new query overwrite an earlier query's report |
+| 2026-12-08 | `stitching.method` picks the first-pass solver only; re-stitching after a correction always uses constrained agglomerative clustering | Hungarian only links neighbours in time, so it cannot enforce must-link or cannot-link between tracklets far apart in time |
 
 ---
 
@@ -198,6 +202,8 @@ Newest first. One line per meaningful change.
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | Added `docs/journal.md` (experiment log, failure taxonomy, E001–E004 planned) and `docs/research-papers.md` (reading list by stage); added `experiments/` and `data/` to the repo layout |
+| 2026-12-08 | Doc review fixes: defined identity confidence formula, privacy default `blur_others`, per-query output folders, agglomerative re-stitching for corrections, fixed `api/main.py` typo |
 | 2026-12-08 | Split docs out of README: architecture, configuration, ethics, plan, api/web/eval READMEs |
 | 2026-12-08 | Added appearance report (key frames, timestamps, confidence) and optional activity recognition to the design |
 | 2026-12-08 | Initial README with vision, pipeline, and roadmap |

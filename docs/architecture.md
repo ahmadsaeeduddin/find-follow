@@ -138,7 +138,7 @@ cost(i, j) = w_a · d_app(i, j) + w_t · c_time(i, j) + w_m · c_motion(i, j) [+
 | `c_motion` | How implausible the jump from *i*'s exit point to *j*'s entry point is, given the gap. Distance divided by (max plausible speed × gap), clipped to [0, 1]. Re-entry through a frame edge or a known doorway is cheap. |
 | `d_face` | Face embedding distance when both tracklets have usable faces (disabled by default) |
 
-Weights come from `stitching.appearance_weight`, `temporal_weight`, `motion_weight`.
+Weights come from `stitching.appearance_weight`, `temporal_weight`, `motion_weight` (and `face_weight` when faces are on). They are normalised to sum to 1 when the config loads, so a finite cost is always in [0, 1].
 
 ### Hard constraints (cost = ∞)
 
@@ -151,11 +151,33 @@ Weights come from `stitching.appearance_weight`, `temporal_weight`, `motion_weig
 Both are implemented so they can be compared in ablations.
 
 - **Hungarian (successor assignment).** Each tracklet links to at most one successor and one predecessor. Solve a minimum-cost assignment over the constrained cost matrix with a "no link" option at cost `stitching.link_threshold`. Chains of links form identities. Fast and good for clean scenes.
-- **Agglomerative clustering.** Average-linkage clustering on appearance distance with cannot-link constraints from temporal overlap. Can merge non-adjacent tracklets and handles many re-entries better; slower on very long videos.
+- **Agglomerative clustering.** Average-linkage clustering on appearance distance with cannot-link constraints from temporal overlap. Can merge non-adjacent tracklets and handles many re-entries better; slower on very long videos. It also supports must-link constraints (must-linked tracklets are merged before clustering starts) and cannot-link constraints from corrections.
+
+`stitching.method` chooses the solver for the **first pass** over the whole video. Re-stitching after a correction always uses the agglomerative solver (see [Human-in-the-loop correction](#human-in-the-loop-correction)). Hungarian only links neighbours in time, so it cannot enforce a must-link or cannot-link between tracklets that are far apart in time.
 
 ### Identity confidence
 
-Each link stores its cost. An appearance's confidence is derived from the costs of the links that connect it to the query's tracklet (the weakest link dominates). This number feeds the timeline, the highlighted video, and the report.
+Each link stores its cost. Confidence is computed in three steps.
+
+**1. Link confidence.** Weights are normalised to sum to 1, and every term is in [0, 1], so a finite cost is in [0, 1]. A link is only made when its cost is below `stitching.link_threshold`. Link confidence maps that accepted range onto [0, 1]:
+
+```
+link_conf(i, j) = clip(1 - cost(i, j) / link_threshold, 0, 1)
+```
+
+A perfect match scores 1.0; a link just under the threshold scores close to 0. Must-link edges from corrections score 1.0.
+
+**2. Tracklet confidence (weakest link).** Within the target identity, build a graph of its member tracklets with an edge for every finite-cost pair, and take its maximum spanning tree on `link_conf`. A tracklet's confidence is the lowest `link_conf` on the tree path from the **anchor** tracklet to it (the bottleneck). The spanning tree gives each tracklet the strongest chain of evidence available, whichever solver produced the identity. A tracklet with no finite-cost path to the anchor gets confidence 0 and is always flagged "Needs review".
+
+**3. Appearance confidence.** The lowest tracklet confidence among the tracklets in that appearance, multiplied by the anchor confidence.
+
+| Query mode | Anchor tracklet | Anchor confidence |
+|---|---|---|
+| Click | The clicked tracklet | 1.0 |
+| Photo | The member tracklet most similar to the photo | 1.0 if the user confirmed the candidate, otherwise its cosine similarity |
+| Text | The member tracklet with the highest CLIP score | 1.0 (text matches always need user confirmation) |
+
+This number feeds the timeline, the highlighted video, and the report. It is a **ranking score, not a calibrated probability**: 0.9 does not yet mean 90% precision. `report.min_confidence` is tuned on the custom long-occlusion set, and calibration remains an open question (see [Open design questions](#open-design-questions)).
 
 ## Stage 5: Query matching
 
@@ -177,7 +199,7 @@ Activity output is always labelled as a model estimate.
 
 ## Stage 7: Output generation
 
-- `highlighted.mp4`: target box + identity confidence drawn, other people dimmed or blurred (privacy mode).
+- `highlighted.mp4`: target box + identity confidence drawn. Other people are blurred by default (`output.privacy_mode: blur_others`).
 - `timeline.json`: list of appearances with start/end time, frames, confidence, activity.
 - `trajectory.png`: target's box-centre path over a representative background frame.
 - `clips/appearance_NNN.mp4`: one clip per appearance (with `output.clip_padding_seconds`).
@@ -244,7 +266,15 @@ A reviewer can:
 - **Accept** an appearance → adds a *must-link* constraint and marks it `confirmed`.
 - **Add** a missed appearance by clicking the person → adds a *must-link* constraint.
 
-Stitching re-runs only for the identities touched by the constraint, using cached embeddings, so a correction propagates through the whole video in seconds. Corrections are stored in `corrections.json` and replayed on every re-run.
+Stitching re-runs only for the identities touched by the constraint, using cached embeddings, so a correction propagates through the whole video in seconds. Re-stitching always uses the constrained **agglomerative** solver, even if the first pass used Hungarian. The tracklets of the touched identities are re-clustered with:
+
+- every must-link merged up front,
+- every cannot-link enforced,
+- the usual hard constraints still applied.
+
+The first pass's links between those tracklets are thrown away. The rest of the video keeps the first-pass result.
+
+Corrections are stored in `corrections.json` and replayed on every re-run.
 
 ---
 
@@ -258,16 +288,21 @@ runs/<run_id>/
 ├── embeddings.npy          # one row per tracklet
 ├── identities.json         # stitching result
 ├── corrections.json
-└── results/                # outputs of the latest query
-    ├── highlighted.mp4
-    ├── timeline.json
-    ├── trajectory.png
-    ├── tracks.json
-    ├── clips/
-    ├── evidence/
-    ├── report.pdf
-    └── report.html
+└── queries/
+    └── <query_id>/         # e.g. q_01, q_02 ... numbered in order
+        ├── query.json      # mode, inputs (click / photo path / text), anchor tracklet, target identity
+        └── results/        # outputs of this query
+            ├── highlighted.mp4
+            ├── timeline.json
+            ├── trajectory.png
+            ├── tracks.json
+            ├── clips/
+            ├── evidence/
+            ├── report.pdf
+            └── report.html
 ```
+
+Each query keeps its own folder, so making a new query never overwrites an earlier query's outputs or report. The CLI's `report` command and the API's `results` and `report` endpoints take a query ID and use the latest query when it is not given. After a correction, the affected query's outputs are regenerated in place.
 
 Cache is invalidated per stage when the relevant config section or model changes (hash of config section stored in `meta.json`).
 
@@ -297,5 +332,5 @@ Record decisions here as they are made, and log them in [plan.md](plan.md).
 
 - Successor-assignment Hungarian vs. global min-cost flow for stitching on very long videos.
 - Whether to learn the stitching weights from the custom long-occlusion set instead of hand-tuning.
-- How to calibrate identity confidence so that 0.9 really means ~90% precision.
+- How to calibrate identity confidence so that 0.9 really means ~90% precision. (The uncalibrated formula is decided, see [Identity confidence](#identity-confidence).)
 - Scene-aware motion constraint (doorways, frame edges) vs. a simple speed limit.

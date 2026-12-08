@@ -23,7 +23,7 @@ FastAPI service that exposes the TraceID pipeline over HTTP. Long-running work (
 
 ```
 api/
-├── main.           # FastAPI app and routers
+├── main.py           # FastAPI app and routers
 ├── routes/           # videos, queries, corrections, reports
 ├── schemas.py        # Pydantic request/response models
 ├── tasks.py          # Celery tasks wrapping traceid.pipeline
@@ -149,11 +149,20 @@ Response:
 { "query_id": "q_01", "format": "pdf", "activity": false }
 ```
 
-Response `202 Accepted` with a job ID; poll `/status` or `GET /report` (returns `409` until ready).
+Response `202 Accepted` with a job ID; poll `/status` or `GET /report?query_id=q_01` (returns `409` until ready).
+
+### GET `/api/v1/videos/{id}/report`
+
+`?query_id=q_01` selects the query's report; without it, the latest query is used.
 
 ### GET `/api/v1/videos/{id}/results`
 
-Without parameters: JSON list of available files. With `?file=timeline.json` (or any listed file): the file itself.
+Each query keeps its own outputs (see [architecture.md](../docs/architecture.md#run-directory-and-caching)), so results are addressed by query.
+
+| Parameter | Description |
+|---|---|
+| `query_id` | Which query's outputs to return. Defaults to the latest query. |
+| `file` | A file name from the list, e.g. `timeline.json`. Without it, returns the JSON list of available files. |
 
 ---
 

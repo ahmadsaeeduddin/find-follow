@@ -179,6 +179,8 @@ traceid/
 ├── api/                    # FastAPI app and job queue workers (see api/README.md)
 ├── web/                    # Next frontend (see web/README.md)
 ├── eval/                   # benchmarks, ablations, failure analysis (see eval/README.md)
+├── experiments/            # one folder per journal experiment (E001-..., E002-...)
+├── data/                   # git-ignored: raw videos, annotations, external datasets
 ├── notebooks/              # exploration and visualization
 ├── tests/
 └── docs/
@@ -186,7 +188,9 @@ traceid/
     ├── architecture.md     # how the pipeline works in detail
     ├── configuration.md    # every config option
     ├── ethics.md           # responsible use and safeguards
-    └── plan.md             # build plan and live progress tracker
+    ├── plan.md             # build plan and live progress tracker
+    ├── journal.md          # research journal: experiments and lessons
+    └── research-papers.md  # reading list and paper notes
 ```
 
 ---
@@ -236,9 +240,10 @@ traceid query --run runs/demo --text "man in red jacket with a backpack"
 ```bash
 traceid report --run runs/demo --format pdf            # or html
 traceid report --run runs/demo --format pdf --activity # include action labels / captions
+traceid report --run runs/demo --query q_01            # a specific query (default: latest)
 ```
 
-**Outputs** are written to `runs/demo/results/`:
+Each query gets an ID (`q_01`, `q_02`, ...) and its own folder, so earlier results are kept. **Outputs** are written to `runs/demo/queries/<query_id>/results/`:
 
 ```
 highlighted.mp4
@@ -342,7 +347,7 @@ Person re-identification can be misused for surveillance. This project is intend
 
 - Do not use it on footage of people without a lawful basis and appropriate consent.
 - Face recognition is **disabled by default** and must be explicitly enabled.
-- A privacy mode is provided to blur non-target individuals.
+- Privacy mode blurs non-target individuals and is **on by default**.
 - The appearance report is a review aid, not proof of identity or behaviour.
 
 Full policy, safeguards, and legal notes: [docs/ethics.md](docs/ethics.md).
@@ -357,6 +362,8 @@ Full policy, safeguards, and legal notes: [docs/ethics.md](docs/ethics.md).
 | [docs/configuration.md](docs/configuration.md) | Every config option with defaults |
 | [docs/ethics.md](docs/ethics.md) | Intended uses, safeguards, data handling, legal notes |
 | [docs/plan.md](docs/plan.md) | Build plan, deliverables, progress, decisions, changelog |
+| [docs/journal.md](docs/journal.md) | Research journal: experiments, hypotheses, results, failure taxonomy, lessons |
+| [docs/research-papers.md](docs/research-papers.md) | Reading list by pipeline stage, with guiding questions and paper notes |
 | [api/README.md](api/README.md) | REST API endpoints, payloads, running the backend |
 | [web/README.md](web/README.md) | Web app pages, components, running the frontend |
 | [eval/README.md](eval/README.md) | Datasets, metrics, benchmarks, ablations, failure analysis |
