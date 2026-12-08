@@ -100,7 +100,7 @@ Appearance:                      # one continuous on-screen segment of the targe
 - Detector: Ultralytics YOLOv8/11 or RT-DETR, `person` class only.
 - Frames are read with PyAV/OpenCV and processed in batches (`performance.batch_size`).
 - `performance.frame_stride` skips frames for speed; the tracker interpolates between processed frames.
-- Very small boxes (below `detector.min_box_height`) are dropped because they give unreliable ReID crops.
+- Every person box down to `detector.conf_floor` (0.05) is saved. Later stages filter when loading (e.g. the tracker's score thresholds, ReID's crop quality), so nothing is lost at this stage and thresholds can be tuned without re-running the detector. Small boxes are kept for tracking continuity; ReID skips them via crop quality.
 
 ## Stage 2: Short-term tracking
 

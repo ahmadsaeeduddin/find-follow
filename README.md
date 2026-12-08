@@ -202,6 +202,19 @@ traceid/
 - NVIDIA GPU with CUDA recommended (CPU works but is slow)
 - FFmpeg installed and on your PATH
 
+### Local (uv)
+
+```bash
+uv sync                      # creates .venv with CUDA PyTorch (see pyproject.toml), ultralytics, dev tools
+uv run python -c "import torch; print(torch.cuda.is_available())"
+```
+
+Run detection on a video (boxes are cached under `cache/<video>/detection/<key>/`):
+
+```bash
+uv run python -m traceid.detection --video data/raw/v01.mp4 --render
+```
+
 ### Docker
 
 ```bash

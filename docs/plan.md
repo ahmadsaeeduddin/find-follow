@@ -11,7 +11,7 @@ The live tracker for the project. **Update this file whenever something is done,
 | # | Milestone | Status | Started | Finished |
 |---|---|---|---|---|
 | 0 | Project setup and documentation | 🟨 In progress | 2026-12-08 | |
-| 1 | Detection + ByteTrack baseline | ⬜ Not started | | |
+| 1 | Detection + ByteTrack baseline | 🟨 In progress | 2026-12-08 | |
 | 2 | ReID embeddings and appearance matcher | ⬜ Not started | | |
 | 3 | Tracklet stitching + DanceTrack/MOT evaluation | ⬜ Not started | | |
 | 4 | Query modes (click, photo, text) and web UI | ⬜ Not started | | |
@@ -34,8 +34,8 @@ The live tracker for the project. **Update this file whenever something is done,
 | `docs/plan.md` (this file) | ✅ | |
 | `api/README.md`, `web/README.md`, `eval/README.md` | ✅ | |
 | `LICENSE` file (MIT) | ⬜ | README already links to it |
-| `pyproject.toml`, package skeleton (`traceid/…`) | ⬜ | |
-| `.gitignore` (`runs/`, `data/`, weights, videos) | ⬜ | |
+| `pyproject.toml`, package skeleton (`traceid/…`) | ✅ | uv project; CUDA PyTorch via `tool.uv.sources` |
+| `.gitignore` (`runs/`, `data/`, weights, videos) | ✅ | Also `cache/`, `experiments/*/outputs/` |
 | `git init` + first commit | ⬜ | |
 | pytest + ruff set up, CI workflow | ⬜ | |
 
@@ -49,13 +49,14 @@ The live tracker for the project. **Update this file whenever something is done,
 
 | Deliverable | Status | Notes |
 |---|---|---|
-| Video reader (PyAV/OpenCV) with frame stride and batching | ⬜ | |
-| Detector wrapper (YOLO, RT-DETR) behind one interface | ⬜ | |
+| Video reader (PyAV/OpenCV) with frame stride and batching | ✅ | `traceid/io/video.py` (OpenCV), per-frame timestamps for VFR video |
+| Detector wrapper (YOLO, RT-DETR) behind one interface | ✅ | `traceid/detection/`; first run: yolov8m fp16, ~39 frames/s on RTX 4060 (vtest.avi) |
 | ByteTrack integration → tracklets | ⬜ | |
 | BoT-SORT integration | ⬜ | |
-| Run directory + caching (`detections.parquet`, `tracklets.parquet`) | ⬜ | |
-| `traceid process` CLI command | ⬜ | |
-| Debug render: all tracks drawn on video | ⬜ | |
+| Run directory + caching (`detections.parquet`, `tracklets.parquet`) | 🟨 | Detection cached under `cache/<video>/detection/<key>/`; tracklets pending |
+| `traceid process` CLI command | ⬜ | For now: `python -m traceid.detection` |
+| Debug render: all tracks drawn on video | 🟨 | Detections render done (`--render`); tracks pending |
+| Tests for video reader, cache, detection | ⬜ | |
 | TrackEval wrapper (HOTA, IDF1, MOTA, ID switches) | ⬜ | |
 | MOT17 / DanceTrack data prep scripts | ⬜ | |
 | **Baseline metrics recorded** in [eval/README.md](../eval/README.md) | ⬜ | |
@@ -192,6 +193,8 @@ Record design decisions so they are not re-argued later.
 | 2026-12-08 | Identity confidence: `link_conf = clip(1 - cost/link_threshold, 0, 1)`; appearance confidence = weakest link on the max spanning tree path from the anchor tracklet × anchor confidence; stitching weights normalised to sum to 1 | The "Needs review" flag needs a defined score. The spanning tree works for both solvers. Uncalibrated for now; `min_confidence` is tuned on the custom set |
 | 2026-12-08 | `output.privacy_mode` defaults to `blur_others` everywhere (CLI, API, web review page) | The config said `none` and the web docs said blur. Blurring by default is the safer choice |
 | 2026-12-08 | Each query keeps its outputs in `runs/<run_id>/queries/<query_id>/`; CLI and API take a query ID (default: latest) | A single `results/` folder let a new query overwrite an earlier query's report |
+| 2026-12-08 | Use uv for environments and running (`uv sync`, `uv run`) | Reproducible lockfile; CUDA PyTorch pinned via the PyTorch index |
+| 2026-12-08 | Detector saves every person box down to score 0.05; thresholds are applied when loading. NMS IoU 0.7 instead of 0.5 | ByteTrack's second pass needs low-score boxes; thresholds can be tuned without re-running YOLO; low NMS IoU deletes partly hidden people |
 | 2026-12-08 | `stitching.method` picks the first-pass solver only; re-stitching after a correction always uses constrained agglomerative clustering | Hungarian only links neighbours in time, so it cannot enforce must-link or cannot-link between tracklets far apart in time |
 
 ---
@@ -202,6 +205,7 @@ Newest first. One line per meaningful change.
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | Project skeleton (uv, `traceid/` stage packages, `.gitignore`); detection component (video reader, YOLO wrapper, cached run, render, CLI); first run on `vtest.avi` |
 | 2026-12-08 | Added `docs/journal.md` (experiment log, failure taxonomy, E001–E004 planned) and `docs/research-papers.md` (reading list by stage); added `experiments/` and `data/` to the repo layout |
 | 2026-12-08 | Doc review fixes: defined identity confidence formula, privacy default `blur_others`, per-query output folders, agglomerative re-stitching for corrections, fixed `api/main.py` typo |
 | 2026-12-08 | Split docs out of README: architecture, configuration, ethics, plan, api/web/eval READMEs |

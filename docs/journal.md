@@ -20,15 +20,38 @@ A lab notebook for the experimentation phase. Every experiment gets an entry: wh
 ## Where things live
 
 ```
+traceid/                 # components, one subpackage per stage; becomes the backend core later
+├── io/                  # video reading
+├── detection/           # person detector + run/cache   (python -m traceid.detection)
+├── tracking/  reid/  stitching/  metrics/
+└── viz/                 # drawing boxes on video
+
 experiments/E00N-short-name/
-├── README.md        # setup details if longer than the journal entry
-├── run.py           # or notebook.ipynb
-├── config.yaml      # exact config used
-├── figures/         # small PNGs referenced from this journal
-└── outputs/         # git-ignored: videos, raw frames, metrics.json
+├── config.yaml          # exact settings used
+├── run.py               # short: imports from traceid/, wires stages together
+├── figures/             # committed: small PNGs referenced from this journal
+└── outputs/             # git-ignored: videos, raw frames, metrics.json
+
+cache/<video>/<stage>/<key>/   # git-ignored: each stage's saved output, keyed by its settings
+data/raw/                      # git-ignored: original videos, never edited
 ```
 
-Code that two or more experiments need moves into the `traceid/` package, and experiments import it from there.
+- **Components** live in `traceid/` and keep improving. **Runs** live in `experiments/` and are frozen once concluded.
+- Every version of a component keeps the same input/output format (e.g. any detector returns `x1, y1, x2, y2, score` per frame), so swapping one is a config change.
+- Each stage reads the previous stage's cached output, so a later stage can be re-run many times without repeating detection.
+- Run everything with `uv run ...`.
+
+## Branches and tags
+
+| Branch | Purpose |
+|---|---|
+| `main` | Stable points: a finished milestone |
+| `dev` | Day-to-day research; small experiments go straight here |
+| `exp/E00N-short-name` | An experiment that changes `traceid/` a lot; merged into `dev` when concluded, **even if it failed** |
+| `feature/...` | Product phase later (API, web) |
+
+- Tag the exact commit each result came from (`git tag E002`) and put the tag in the journal entry. Tags keep the commit alive even after the branch is deleted.
+- A component change that did not help stays as an alternative implementation behind the same interface, so it can still be compared.
 
 ---
 
@@ -36,6 +59,7 @@ Code that two or more experiments need moves into the `traceid/` package, and ex
 
 | ID | Video | Length | People | What makes it hard | Split |
 |---|---|---|---|---|---|
+| s01 | `samples/vtest.avi` (OpenCV sample) | 79.5 s, 795 frames, 768×576, 10 fps | ~6–13 | Small people (median box 80 px), crossings, static camera | smoke test only |
 | v01 | | | | | dev |
 | v02 | | | | | dev |
 | v03 | | | | | dev |

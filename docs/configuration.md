@@ -33,9 +33,9 @@ traceid process --video input.mp4 --config configs/default.yaml --set stitching.
 | Key | Type | Default | Description |
 |---|---|---|---|
 | `model` | str | `yolov8m` | Detector weights: `yolov8n/s/m/l/x`, `yolo11*`, `rtdetr-l` |
-| `conf_threshold` | float | `0.4` | Minimum detection confidence |
-| `iou_threshold` | float | `0.5` | NMS IoU threshold |
-| `min_box_height` | int | `40` | Drop boxes shorter than this (pixels); too small for ReID |
+| `conf_floor` | float | `0.05` | Lowest score saved to the cache. Kept low on purpose: the tracker and ReID apply their own thresholds when loading, so thresholds can be tuned without re-running the detector |
+| `iou_threshold` | float | `0.7` | NMS IoU threshold. Lower values delete people who are partly hidden behind someone else |
+| `imgsz` | int | `640` | Inference resolution. Larger helps small, distant people but is slower |
 | `device` | str | `auto` | `auto`, `cuda`, `cuda:0`, `cpu` |
 
 ## `tracker`
@@ -125,9 +125,9 @@ See [architecture.md](architecture.md#stage-4-tracklet-stitching) for the cost f
 ```yaml
 detector:
   model: yolov8m
-  conf_threshold: 0.4
-  iou_threshold: 0.5
-  min_box_height: 40
+  conf_floor: 0.05
+  iou_threshold: 0.7
+  imgsz: 640
   device: auto
 
 tracker:
