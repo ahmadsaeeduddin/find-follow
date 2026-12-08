@@ -1,0 +1,36 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.ipynb_checkpoints/
+
+# Data, caches, weights: never commit (size, licences, and people's privacy; see docs/ethics.md)
+data/*
+!data/README.md
+cache/
+weights/
+*.pt
+*.pth
+*.onnx
+*.engine
+
+# Experiment outputs (figures/ stays committed)
+experiments/*/outputs/
+runs/
+
+# Videos anywhere
+*.mp4
+*.mov
+*.mkv
+*.avi
+
+# Tools
+.env
+.vscode/
+.idea/
+wandb/
+mlruns/
