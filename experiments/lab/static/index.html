@@ -1,0 +1,113 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>TraceID Lab</title>
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <header class="topbar">
+    <div class="brand"><span class="logo">◎</span> TraceID <span class="tag">Lab</span></div>
+    <div class="video-title" id="videoTitle">No video selected</div>
+    <div class="status" id="status"></div>
+  </header>
+
+  <main class="layout">
+    <!-- Left: videos and previous runs -->
+    <aside class="sidebar">
+      <section class="card">
+        <div class="card-head">
+          <h2>Videos</h2>
+          <label class="btn btn-small btn-accent">
+            Upload
+            <input type="file" id="uploadInput" accept="video/*,.avi,.mkv,.mov" hidden>
+          </label>
+        </div>
+        <ul class="list" id="videoList"></ul>
+      </section>
+
+      <section class="card grow">
+        <div class="card-head"><h2>Runs</h2><span class="muted small" id="runCount"></span></div>
+        <ul class="list" id="runList"></ul>
+      </section>
+    </aside>
+
+    <!-- Centre: player, frame controls, timeline -->
+    <section class="stage">
+      <div class="player" id="player">
+        <video id="video" preload="auto" muted playsinline></video>
+        <canvas id="overlay"></canvas>
+        <div class="empty" id="emptyState">
+          <div class="empty-icon">⬆</div>
+          <p>Upload a video to start</p>
+          <p class="muted small">Then pause on any frame and drag a box around each person to track.</p>
+        </div>
+      </div>
+
+      <div class="controls">
+        <button class="btn icon" id="prevFrame" title="Previous frame (←)">⏮</button>
+        <button class="btn icon" id="playPause" title="Play / pause (space)">▶</button>
+        <button class="btn icon" id="nextFrame" title="Next frame (→)">⏭</button>
+        <input type="range" id="scrubber" min="0" max="0" value="0">
+        <span class="frame-label mono" id="frameLabel">frame 0 / 0</span>
+      </div>
+
+      <div class="tabs">
+        <button class="tab active" data-mode="select">1 · Select targets</button>
+        <button class="tab" data-mode="results" id="resultsTab" disabled>2 · Results</button>
+        <label class="toggle" id="showAllWrap">
+          <input type="checkbox" id="showAll"> show all tracks
+        </label>
+      </div>
+
+      <div class="timeline card" id="timeline">
+        <p class="muted small">The timeline of each target appears here after a run.</p>
+      </div>
+    </section>
+
+    <!-- Right: what we are tracking + run controls -->
+    <aside class="panel">
+      <section class="card grow">
+        <div class="card-head"><h2>Tracking</h2><span class="muted small" id="targetCount"></span></div>
+        <p class="hint" id="hint">Pause the video and drag a box around a person.</p>
+        <ul class="targets" id="targetList"></ul>
+      </section>
+
+      <section class="card">
+        <h2>Settings</h2>
+        <div class="field">
+          <label for="model">Detector</label>
+          <select id="model">
+            <option value="yolov8n">yolov8n (fastest)</option>
+            <option value="yolov8s">yolov8s</option>
+            <option value="yolov8m" selected>yolov8m</option>
+            <option value="yolov8l">yolov8l</option>
+            <option value="yolo11m">yolo11m</option>
+            <option value="rtdetr-l">rtdetr-l</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="imgsz">Image size</label>
+          <select id="imgsz">
+            <option value="640" selected>640</option>
+            <option value="960">960</option>
+            <option value="1280">1280 (small people)</option>
+          </select>
+        </div>
+        <div class="field">
+          <label for="trackBuffer">Lost-track buffer <span class="muted">(frames)</span></label>
+          <input type="number" id="trackBuffer" value="30" min="1" max="600">
+        </div>
+        <button class="btn btn-accent btn-block" id="runBtn" disabled>Run tracking</button>
+        <div class="progress" id="progress" hidden>
+          <div class="progress-bar"><div id="progressFill"></div></div>
+          <span class="small muted" id="progressText"></span>
+        </div>
+      </section>
+    </aside>
+  </main>
+
+  <script src="app.js"></script>
+</body>
+</html>

@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import json
 import time
+from collections.abc import Callable
 from pathlib import Path
 
 import pandas as pd
@@ -28,6 +29,7 @@ def run_detection(
     batch_size: int = 16,
     cache_root: str | Path | None = None,
     force: bool = False,
+    progress: Callable[[float], None] | None = None,
 ) -> Path:
     """Detect people in every `stride`-th frame. Returns the output folder.
 
@@ -53,6 +55,8 @@ def run_detection(
                     rows.extend((frame, t, *d) for d in dets.tolist())
                 n_frames += len(batch.images)
                 bar.update(len(batch.images))
+                if progress and total:
+                    progress(min(n_frames / total, 1.0))
     elapsed = time.perf_counter() - start
 
     df = pd.DataFrame(rows, columns=COLUMNS).astype(

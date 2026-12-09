@@ -23,6 +23,11 @@ dependencies = [
 
 [dependency-groups]
 dev = ["pytest>=8", "ruff>=0.6", "ipykernel>=6.29"]
+# Experiment lab UI (experiments/lab): small web server + bundled ffmpeg for browser-playable video
+lab = ["fastapi>=0.115", "uvicorn>=0.30", "python-multipart>=0.0.9", "imageio-ffmpeg>=0.5"]
+
+[tool.uv]
+default-groups = ["dev", "lab"]
 
 # CUDA builds of PyTorch on Windows/Linux; macOS falls back to the default PyPI wheels.
 [[tool.uv.index]]

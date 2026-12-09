@@ -51,7 +51,8 @@ The live tracker for the project. **Update this file whenever something is done,
 |---|---|---|
 | Video reader (PyAV/OpenCV) with frame stride and batching | ✅ | `traceid/io/video.py` (OpenCV), per-frame timestamps for VFR video |
 | Detector wrapper (YOLO, RT-DETR) behind one interface | ✅ | `traceid/detection/`; first run: yolov8m fp16, ~39 frames/s on RTX 4060 (vtest.avi) |
-| ByteTrack integration → tracklets | ⬜ | |
+| ByteTrack integration → tracklets | 🟨 | `traceid/tracking/bytetrack.py`: Ultralytics BYTETracker fed from cached detections; not yet run |
+| Lab UI: upload, draw/name targets, run, saved runs | 🟨 | `experiments/lab/`; written, not yet run |
 | BoT-SORT integration | ⬜ | |
 | Run directory + caching (`detections.parquet`, `tracklets.parquet`) | 🟨 | Detection cached under `cache/<video>/detection/<key>/`; tracklets pending |
 | `traceid process` CLI command | ⬜ | For now: `python -m traceid.detection` |
@@ -205,6 +206,8 @@ Newest first. One line per meaningful change.
 
 | Date | Change |
 |---|---|
+| 2026-12-08 | Added `learning/` notes (setup, video I/O, detection, caching, ByteTrack, lab UI); fixed lab UI box drawing (`[hidden]` CSS) and ruff errors |
+| 2026-12-08 | Lab UI (`experiments/lab/`: FastAPI + HTML/CSS/JS) for selecting targets by box, tracking with the ByteTrack baseline, and saving/reopening runs in `cache/runs/`; ByteTrack stage on cached detections |
 | 2026-12-08 | Project skeleton (uv, `traceid/` stage packages, `.gitignore`); detection component (video reader, YOLO wrapper, cached run, render, CLI); first run on `vtest.avi` |
 | 2026-12-08 | Added `docs/journal.md` (experiment log, failure taxonomy, E001–E004 planned) and `docs/research-papers.md` (reading list by stage); added `experiments/` and `data/` to the repo layout |
 | 2026-12-08 | Doc review fixes: defined identity confidence formula, privacy default `blur_others`, per-query output folders, agglomerative re-stitching for corrections, fixed `api/main.py` typo |

@@ -179,7 +179,8 @@ traceid/
 ├── api/                    # FastAPI app and job queue workers (see api/README.md)
 ├── web/                    # Next frontend (see web/README.md)
 ├── eval/                   # benchmarks, ablations, failure analysis (see eval/README.md)
-├── experiments/            # one folder per journal experiment (E001-..., E002-...)
+├── experiments/            # one folder per journal experiment (E001-..., E002-...), plus lab/ UI
+├── learning/               # per-component learning notes (concepts, decisions, pitfalls)
 ├── data/                   # git-ignored: raw videos, annotations, external datasets
 ├── notebooks/              # exploration and visualization
 ├── tests/
@@ -377,6 +378,7 @@ Full policy, safeguards, and legal notes: [docs/ethics.md](docs/ethics.md).
 | [docs/plan.md](docs/plan.md) | Build plan, deliverables, progress, decisions, changelog |
 | [docs/journal.md](docs/journal.md) | Research journal: experiments, hypotheses, results, failure taxonomy, lessons |
 | [docs/research-papers.md](docs/research-papers.md) | Reading list by pipeline stage, with guiding questions and paper notes |
+| [learning/README.md](learning/README.md) | Per-component learning notes: what each part uses, concepts, decisions, pitfalls, self-checks |
 | [api/README.md](api/README.md) | REST API endpoints, payloads, running the backend |
 | [web/README.md](web/README.md) | Web app pages, components, running the frontend |
 | [eval/README.md](eval/README.md) | Datasets, metrics, benchmarks, ablations, failure analysis |
