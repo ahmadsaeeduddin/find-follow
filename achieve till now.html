@@ -1,0 +1,601 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>TraceID: what we achieved so far</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=IBM+Plex+Mono:wght@400;500&family=IBM+Plex+Sans:ital,wght@0,400;0,500;0,600;1,400&display=swap" rel="stylesheet">
+<style>
+  :root {
+    --ink-0: #15171b; --ink-1: #1d2025; --ink-2: #25292f; --ink-3: #2e333a;
+    --line: #3a4048; --line-soft: #30353c;
+    --paper: #ebe7dd; --paper-2: #c9c4b8; --dim: #a09c91;
+    --signal: #8fb8ff; --good: #74c69d; --mid: #e0b44a; --low: #e5675f;
+    --a: #f07c5a; --b: #c792ea; --c: #5fd4c4;
+    --sans: "IBM Plex Sans", system-ui, -apple-system, "Segoe UI", sans-serif;
+    --mono: "IBM Plex Mono", ui-monospace, Consolas, monospace;
+  }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; background: var(--ink-1); color: var(--paper); font: 16px/1.6 var(--sans); -webkit-font-smoothing: antialiased; }
+  a { color: var(--signal); }
+  code { font-family: var(--mono); font-size: .88em; background: var(--ink-3); padding: 1px 5px; border-radius: 4px; }
+  .wrap { max-width: 1080px; margin: 0 auto; padding: 0 28px; }
+  .prose { max-width: 720px; }
+  h1, h2, h3 { font-weight: 600; line-height: 1.2; margin: 0; }
+  h2 { font-size: 30px; letter-spacing: -.01em; margin-bottom: 10px; }
+  h3 { font-size: 18px; }
+  p { margin: 0 0 12px; }
+  .lede { font-size: 19px; color: var(--paper-2); }
+  .dim { color: var(--dim); }
+  section { padding: 72px 0 24px; }
+  section + section { border-top: 1px solid var(--line-soft); }
+  :focus-visible { outline: 2px solid var(--signal); outline-offset: 3px; border-radius: 4px; }
+
+  /* top */
+  header.top { padding: 22px 0; border-bottom: 1px solid var(--line-soft); }
+  header.top .wrap { display: flex; align-items: center; justify-content: space-between; gap: 20px; flex-wrap: wrap; }
+  .mark { display: flex; align-items: center; gap: 9px; font-weight: 600; }
+  .mark svg { width: 22px; height: 22px; color: var(--signal); fill: none; stroke: currentColor; stroke-width: 1.6; }
+  .mark em { font-style: normal; font-weight: 400; color: var(--dim); }
+  nav.toc { display: flex; gap: 18px; flex-wrap: wrap; font-size: 14px; }
+  nav.toc a { color: var(--paper-2); text-decoration: none; }
+  nav.toc a:hover { color: var(--paper); }
+
+  /* hero */
+  .hero { padding: 64px 0 40px; }
+  .hero h1 { font-size: clamp(36px, 5.4vw, 60px); letter-spacing: -.02em; max-width: 900px; }
+  .hero h1 span { display: block; color: var(--dim); font-weight: 400; }
+  .hero .lede { margin: 18px 0 34px; max-width: 700px; }
+  .stage {
+    background: var(--ink-2); border: 1px solid var(--line-soft); border-radius: 12px; padding: 20px 22px 18px;
+    display: grid; grid-template-columns: minmax(0, 1fr) 270px; gap: 26px; align-items: start;
+  }
+  .stage svg { width: 100%; height: auto; display: block; }
+  .steps { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 4px; counter-reset: s; }
+  .steps li { counter-increment: s; padding: 9px 12px; border-radius: 8px; color: var(--dim); font-size: 14px; line-height: 1.45; border: 1px solid transparent; transition: color .3s, background .3s, border-color .3s; }
+  .steps li::before { content: counter(s); font-family: var(--mono); color: var(--signal); margin-right: 8px; }
+  .steps li b { color: var(--paper-2); font-weight: 600; }
+  .steps li.on { background: var(--ink-1); border-color: var(--line); color: var(--paper-2); }
+  .steps li.on b { color: var(--paper); }
+  .replay { margin-top: 10px; }
+  .btn { font: inherit; font-size: 14px; color: var(--paper); background: var(--ink-3); border: 1px solid var(--line); border-radius: 6px; padding: 6px 14px; cursor: pointer; }
+  .btn:hover { border-color: var(--paper-2); }
+  .btn.on { background: var(--signal); color: #10213d; border-color: var(--signal); font-weight: 600; }
+  .caption { font-size: 13px; color: var(--dim); margin-top: 10px; }
+
+  /* hero svg states */
+  #hero .dot { fill: var(--paper-2); opacity: 0; transition: opacity .35s ease; }
+  #hero.s1 .dot { opacity: .9; }
+  #hero.s2 .dot { opacity: .1; }
+  #hero .bar { fill: #4a5058; transform: scaleX(0); transform-box: fill-box; transform-origin: left center; transition: transform .7s cubic-bezier(.2,.7,.2,1), fill .6s ease; }
+  #hero.s2 .bar { transform: scaleX(1); }
+  #hero.s4 .bar { fill: var(--k); }
+  #hero .bar-id { font: 500 11px var(--mono); fill: var(--paper); opacity: 0; transition: opacity .4s ease; }
+  #hero.s2 .bar-id { opacity: 1; }
+  #hero.s4 .bar-id { fill: #15171b; }
+  #hero .chip { opacity: 0; transition: opacity .4s ease, transform .4s ease; transform: translateY(4px); }
+  #hero.s3 .chip { opacity: 1; transform: none; }
+  #hero .bridge { fill: none; stroke: var(--k); stroke-width: 2; stroke-dasharray: 2 5; stroke-linecap: round; opacity: 0; transition: opacity .5s ease; }
+  #hero.s4 .bridge { opacity: 1; }
+  #hero .who { font: 500 13px var(--sans); fill: var(--dim); transition: fill .5s; }
+  #hero.s4 .who { fill: var(--paper); }
+  #hero .who-tag { opacity: 1; transition: opacity .4s; }
+  #hero.s4 .who-tag { opacity: 0; }
+  #hero .who-name { opacity: 0; transition: opacity .5s; }
+  #hero.s4 .who-name { opacity: 1; }
+  .axis-text { font: 11px var(--mono); fill: var(--dim); }
+  .axis-line { stroke: var(--line); }
+  .lane-line { stroke: var(--line-soft); stroke-dasharray: 3 5; }
+
+  /* flow */
+  .flow { display: grid; grid-template-columns: repeat(4, 1fr); gap: 0; margin: 28px 0 18px; }
+  .node { position: relative; padding: 16px 18px 18px; background: var(--ink-2); border: 1px solid var(--line-soft); }
+  .node:first-child { border-radius: 10px 0 0 10px; }
+  .node:last-child { border-radius: 0 10px 10px 0; }
+  .node + .node { border-left: 0; }
+  .node + .node::before {
+    content: ""; position: absolute; left: -9px; top: 26px; width: 16px; height: 16px; background: var(--ink-2);
+    border-top: 1px solid var(--line-soft); border-right: 1px solid var(--line-soft); transform: rotate(45deg);
+  }
+  .node .n { font-family: var(--mono); color: var(--signal); font-size: 13px; }
+  .node h3 { margin: 2px 0 6px; }
+  .node p { font-size: 14px; color: var(--paper-2); margin-bottom: 8px; }
+  .node .where { font-family: var(--mono); font-size: 12px; color: var(--dim); }
+  .pulse { position: absolute; top: 0; left: 0; right: 0; height: 2px; background: var(--signal); transform: scaleX(0); transform-origin: left; }
+  .flow.play .pulse { animation: run 6s linear infinite; }
+  .flow.play .node:nth-child(2) .pulse { animation-delay: 1.5s; }
+  .flow.play .node:nth-child(3) .pulse { animation-delay: 3s; }
+  .flow.play .node:nth-child(4) .pulse { animation-delay: 4.5s; }
+  @keyframes run { 0% { transform: scaleX(0); opacity: 1; } 22% { transform: scaleX(1); opacity: 1; } 30%, 100% { transform: scaleX(1); opacity: 0; } }
+  .status { display: inline-flex; align-items: center; gap: 6px; font-size: 12px; padding: 1px 8px; border-radius: 99px; border: 1px solid var(--line); color: var(--paper-2); white-space: nowrap; }
+  .status::before { content: ""; width: 7px; height: 7px; border-radius: 50%; background: var(--good); }
+  .status.todo::before { background: transparent; border: 1.5px solid var(--mid); }
+  .status-row { display: flex; gap: 6px; flex-wrap: wrap; }
+  .around { display: grid; grid-template-columns: 1fr 1fr; gap: 14px; }
+  .panel { background: var(--ink-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 16px 18px; }
+  .panel p { font-size: 14.5px; color: var(--paper-2); }
+  .panel h3 { margin-bottom: 6px; }
+
+  /* journey */
+  .journey { list-style: none; margin: 26px 0 0; padding: 0; border-left: 2px solid var(--line); }
+  .journey li { position: relative; padding: 0 0 22px 24px; }
+  .journey li::before { content: ""; position: absolute; left: -7px; top: 6px; width: 12px; height: 12px; border-radius: 50%; background: var(--ink-1); border: 2px solid var(--signal); }
+  .journey time { font-family: var(--mono); font-size: 13px; color: var(--dim); }
+  .journey h3 { margin: 2px 0 4px; }
+  .journey p { color: var(--paper-2); font-size: 15px; margin: 0; }
+
+  /* E005 replay */
+  .replay-box { background: var(--ink-2); border: 1px solid var(--line-soft); border-radius: 12px; padding: 18px 20px; margin-top: 24px; }
+  .toggle { display: inline-flex; gap: 4px; background: var(--ink-1); border: 1px solid var(--line-soft); border-radius: 8px; padding: 3px; margin-bottom: 10px; }
+  .toggle .btn { border: 0; background: none; color: var(--dim); }
+  .toggle .btn.on { background: var(--ink-3); color: var(--paper); box-shadow: 0 0 0 1px var(--line); font-weight: 500; }
+  #e005 svg { width: 100%; height: auto; display: block; }
+  #e005 .row-label { font: 500 12.5px var(--mono); fill: var(--paper-2); }
+  #e005 .cand { fill: #4a5058; transition: fill .5s ease; }
+  #e005.before .c64, #e005.after .c27 { fill: var(--a); }
+  #e005 .link { fill: none; stroke: var(--a); stroke-width: 2.5; stroke-dasharray: 1; stroke-dashoffset: 1; transition: stroke-dashoffset 1.1s ease .25s; }
+  #e005.before .link-before, #e005.after .link-after { stroke-dashoffset: 0; }
+  #e005 .strand { opacity: 0; transition: opacity .6s ease 1s; }
+  #e005.before .strand { opacity: 1; }
+  #e005 .cost { font: 500 13px var(--mono); fill: var(--paper-2); transition: opacity .4s; }
+  #e005 .cost.win { fill: var(--a); }
+  #e005.before .ca, #e005.after .cb { opacity: 0; }
+  #e005 .note-text { font: 12px var(--sans); fill: var(--dim); }
+  .verdict { font-size: 15px; color: var(--paper-2); min-height: 50px; margin: 8px 0 0; }
+
+  /* problems */
+  .problems { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 14px; margin-top: 24px; }
+  .problem { background: var(--ink-2); border: 1px solid var(--line-soft); border-radius: 10px; padding: 16px 18px; display: flex; flex-direction: column; gap: 8px; }
+  .problem header { display: flex; justify-content: space-between; align-items: baseline; gap: 10px; }
+  .problem .tag { font-size: 12px; color: var(--dim); white-space: nowrap; }
+  .problem dl { margin: 0; display: grid; grid-template-columns: 64px 1fr; gap: 4px 12px; font-size: 14px; }
+  .problem dt { color: var(--dim); }
+  .problem dd { margin: 0; color: var(--paper-2); }
+  .problem.big { grid-column: 1 / -1; border-color: var(--line); }
+
+  /* decisions */
+  .decisions { margin-top: 20px; display: flex; flex-direction: column; }
+  .decision { display: grid; grid-template-columns: 300px 1fr; gap: 24px; padding: 16px 0; border-top: 1px solid var(--line-soft); }
+  .decision h3 { font-size: 16px; }
+  .decision p { color: var(--paper-2); font-size: 15px; margin: 0; }
+
+  /* next */
+  .cols { display: grid; grid-template-columns: repeat(3, 1fr); gap: 14px; margin-top: 24px; }
+  .col h3 { margin-bottom: 10px; }
+  .col ul { margin: 0; padding: 0; list-style: none; display: flex; flex-direction: column; gap: 10px; }
+  .col li { font-size: 14.5px; color: var(--paper-2); padding-left: 14px; position: relative; }
+  .col li::before { content: ""; position: absolute; left: 0; top: 10px; width: 6px; height: 2px; background: var(--signal); }
+  .col li b { color: var(--paper); font-weight: 500; }
+
+  footer { padding: 40px 0 60px; color: var(--dim); font-size: 13px; }
+
+  @media (max-width: 900px) {
+    .stage { grid-template-columns: 1fr; }
+    .flow { grid-template-columns: 1fr 1fr; }
+    .node { border-radius: 0 !important; border-left: 1px solid var(--line-soft) !important; }
+    .node + .node::before { display: none; }
+    .around, .problems, .cols { grid-template-columns: 1fr; }
+    .decision { grid-template-columns: 1fr; gap: 6px; }
+  }
+  @media (prefers-reduced-motion: reduce) {
+    *, *::before, *::after { transition: none !important; animation: none !important; }
+  }
+</style>
+</head>
+<body>
+
+<header class="top">
+  <div class="wrap">
+    <div class="mark"><svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7.5"/><circle cx="12" cy="12" r="2"/><path d="M12 1.5v4M12 18.5v4M1.5 12h4M18.5 12h4"/></svg>TraceID <em>progress report</em></div>
+    <nav class="toc" aria-label="Sections">
+      <a href="#flow">What works now</a>
+      <a href="#journey">How we got here</a>
+      <a href="#e005">The big bug</a>
+      <a href="#problems">Problems and fixes</a>
+      <a href="#why">Why these choices</a>
+      <a href="#next">What is next</a>
+    </nav>
+  </div>
+</header>
+
+<main>
+  <!-- ======================================================= hero -->
+  <div class="wrap hero">
+    <h1>Find one person, follow them through the whole video. <span>Where TraceID stands on 9 December 2026.</span></h1>
+    <p class="lede">In two days we went from documents to a working four-stage pipeline with a lab where every decision can be seen. Below: what runs, what broke, how each problem was solved and why, and what comes next.</p>
+
+    <div class="stage">
+      <div>
+        <svg id="hero" viewBox="0 0 1000 250" role="img" aria-label="Animation: detections become tracklets, tracklets are described, then linked into one identity per person"></svg>
+        <p class="caption">An illustration with made-up track numbers. Each lane is one real person; the tracker does not know that, so it gives every unbroken run a new number.</p>
+      </div>
+      <div>
+        <ol class="steps" id="heroSteps">
+          <li><b>Detect.</b> YOLO finds every person in every frame. It knows nothing about who is who.</li>
+          <li><b>Track.</b> ByteTrack joins boxes frame to frame. Each unbroken run is a tracklet, and it breaks at every occlusion.</li>
+          <li><b>Describe.</b> Each tracklet gets an appearance fingerprint (OSNet), clothing colours, and where it starts and ends.</li>
+          <li><b>Link.</b> Tracklets that are the same person are joined, each link with a confidence. That joining is this project's core.</li>
+        </ol>
+        <button class="btn replay" id="heroReplay">Replay</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- ======================================================= flow -->
+  <section id="flow">
+    <div class="wrap">
+      <h2>What works now</h2>
+      <p class="prose lede">The pipeline runs end to end in the lab. Each stage saves its output to a cache keyed by its settings, so changing a later stage never re-runs an earlier one.</p>
+
+      <div class="flow" id="flowRow">
+        <div class="node"><div class="pulse"></div>
+          <span class="n">1</span><h3>Detect</h3>
+          <p>YOLOv8m, person class only. Keeps every box down to score 0.05 so the tracker's second pass has them; thresholds apply later.</p>
+          <p class="where">traceid/detection/</p>
+          <div class="status-row"><span class="status">ran: ~39 frames/s, RTX 4060</span></div>
+        </div>
+        <div class="node"><div class="pulse"></div>
+          <span class="n">2</span><h3>Track</h3>
+          <p>ByteTrack on the cached boxes. New: BoT-SORT, BoT-SORT with OSNet appearance, and the "weigh by score" switch.</p>
+          <p class="where">traceid/tracking/</p>
+          <div class="status-row"><span class="status">ByteTrack ran</span><span class="status todo">BoT-SORT not run yet</span></div>
+        </div>
+        <div class="node"><div class="pulse"></div>
+          <span class="n">3</span><h3>Describe</h3>
+          <p>Best crops by quality, an 8-view OSNet-AIN gallery, upper and lower clothing colours, bags and backpacks, entry and exit points.</p>
+          <p class="where">traceid/reid/</p>
+          <div class="status-row"><span class="status">version 1 ran</span><span class="status todo">version 2 not run yet</span></div>
+        </div>
+        <div class="node"><div class="pulse"></div>
+          <span class="n">4</span><h3>Link</h3>
+          <p>Cost from appearance, colour, time gap and movement, hard rules, then a solver: greedy, greedy with gap filling, or global assignment.</p>
+          <p class="where">traceid/stitching/</p>
+          <div class="status-row"><span class="status">greedy ran</span><span class="status todo">new cost and solvers not run yet</span></div>
+        </div>
+      </div>
+
+      <div class="around">
+        <div class="panel">
+          <h3>The lab: where everything is visible</h3>
+          <p>Upload a video, draw a box around anyone on any frame, run, and review. A timeline shows each person's tracklets and links with their confidence; the video shows where an unseen person could be by now; the Links tab explains every link cue by cue and every search step.</p>
+          <div class="status-row"><span class="status">ran</span></div>
+        </div>
+        <div class="panel">
+          <h3>Measuring: labels and scores</h3>
+          <p>Label a person once by ticking their tracklets. Every run on that video is then scored: IDF1, share of frames right, share of the person found, wrong tracklets. A Scores tab compares runs and shows whether each cue can tell people apart.</p>
+          <div class="status-row"><span class="status todo">written, tests written, not run yet</span></div>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= journey -->
+  <section id="journey">
+    <div class="wrap">
+      <h2>How we got here</h2>
+      <ol class="journey prose">
+        <li><time>8 Dec</time><h3>Design on paper first</h3><p>Architecture, configuration, ethics, a build plan with milestones, a research journal with a failure taxonomy, and a reading list of 34 papers by stage.</p></li>
+        <li><time>8 Dec</time><h3>A reproducible base</h3><p>uv environment with CUDA PyTorch pinned, a package skeleton per stage, and a per-stage cache.</p></li>
+        <li><time>8 Dec</time><h3>Detection, then ByteTrack</h3><p>First real numbers on vtest.avi (795 frames, 768×576, 10 fps). ByteTrack runs on the cached detections, so trying tracker settings costs seconds.</p></li>
+        <li><time>8 Dec</time><h3>The first lab</h3><p>Draw boxes, run, keep every run. It showed the baseline's failure clearly: a person is followed only while their track number survives.</p></li>
+        <li><time>9 Dec</time><h3>Cues 1, 3 and 6, and a lab built around the timeline</h3><p>Appearance galleries, clothing colour, accessories, time and movement, a greedy linker with an explanation for every step.</p></li>
+        <li><time>9 Dec</time><h3>The first real bug, studied properly (E005)</h3><p>Person 1 vanished at frame 156. Reading the run's own numbers showed a cost design error, which led to the fixes and, more importantly, to measuring.</p></li>
+      </ol>
+    </div>
+  </section>
+
+  <!-- ======================================================= E005 -->
+  <section id="e005-section">
+    <div class="wrap">
+      <h2>The big bug: why Person 1 vanished at frame 156</h2>
+      <div class="prose">
+        <p class="lede">At frame 156 the detector drew one box around two people and a sign. The next real box overlapped it too little, so the tracker started a new track, #27, 0.2 s later. Linking should have joined them. It jumped 41 seconds ahead instead.</p>
+      </div>
+
+      <div class="replay-box">
+        <div class="toggle" role="group" aria-label="Which cost">
+          <button class="btn on" data-mode="before">What happened (first cost)</button>
+          <button class="btn" data-mode="after">What the new cost does</button>
+        </div>
+        <div id="e005" class="before">
+          <svg viewBox="0 0 1100 270" role="img" aria-label="Tracklet #3 and four candidates after it, with the link the linker chose"></svg>
+        </div>
+        <p class="verdict" id="verdict"></p>
+      </div>
+
+      <div class="prose" style="margin-top:22px">
+        <p><b>Why the first cost failed.</b> Movement was scored as distance walked ÷ distance reachable in the gap. Reach grows with the gap, so after 41 s any position looked fine (0.07). The time cost was linear over 10 minutes, so 41 s added almost nothing. And greedy cannot undo: once it linked #64, everything before frame 569 was out of reach.</p>
+        <p><b>The fix.</b> The time cost now rises fast and levels off, <code>1 − exp(−gap/10 s)</code>. Movement is now surprise: the distance from where the person was heading, against an uncertainty that grows with the gap, so long gaps are judged by time and short gaps by position. Gap filling recovers skipped tracklets, and a global solver can't strand them at all.</p>
+        <p class="dim">The "new cost" numbers above are worked out by hand from E005's values, assuming the same appearance scores. The real ones will come from re-running, which is experiment E006.</p>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= problems -->
+  <section id="problems">
+    <div class="wrap">
+      <h2>Problems we hit and how we solved them</h2>
+      <p class="prose lede">Every problem was traced to its cause before it was fixed. The causes are the lessons.</p>
+
+      <div class="problems">
+        <article class="problem big">
+          <header><h3>Appearance could not tell people apart</h3><span class="tag">Describe, 9 Dec</span></header>
+          <dl>
+            <dt>Saw</dt><dd>Every candidate scored between 0.14 and 0.24. Two tracklets on screen at the same time, so certainly different people, scored 0.202 and 0.208.</dd>
+            <dt>Cause</dt><dd>OSNet ends with a ReLU, so every feature is ≥ 0 and any two people already look alike: every candidate's similarity was between 0.76 and 0.86. Also people are only ~80 px tall here, stretched to 256×128.</dd>
+            <dt>Fix</dt><dd>Centre features on the video's average person; penalise crops of merged boxes; and measure: histograms of same-person vs different-person distances, AUC, best cut.</dd>
+            <dt>Why</dt><dd>Appearance had 50% of the weight on trust. Pairs on screen together are free labels for "different person", so the cue can be measured without annotating anything.</dd>
+          </dl>
+        </article>
+        <article class="problem">
+          <header><h3>"Better" was judged by eye</h3><span class="tag">Measuring, 9 Dec</span></header>
+          <dl>
+            <dt>Cause</dt><dd>No ground truth, so a change could help one person and break another unseen.</dd>
+            <dt>Fix</dt><dd>Label people in the lab; score IDF1, frames right, frames found, wrong tracklets.</dd>
+            <dt>Why</dt><dd>Labels are stored as boxes, not track numbers, which change with every tracker setting.</dd>
+          </dl>
+        </article>
+        <article class="problem">
+          <header><h3>The tracker broke a visible person</h3><span class="tag">Track, 9 Dec</span></header>
+          <dl>
+            <dt>Cause</dt><dd>A merged box, and <code>fuse_score</code> halving an overlap of 0.26 because the hidden person had a low detection score.</dd>
+            <dt>Fix</dt><dd>Options to turn score weighting off, set the minimum overlap, and use BoT-SORT with OSNet.</dd>
+            <dt>Why</dt><dd>Fewer breaks leave fewer chances for linking to go wrong.</dd>
+          </dl>
+        </article>
+        <article class="problem">
+          <header><h3>Partial boxes and objects</h3><span class="tag">Lab, 8 Dec</span></header>
+          <dl>
+            <dt>Saw</dt><dd>A box on someone's shoes matched nothing; a box on a sign matched a person nearby.</dd>
+            <dt>Fix</dt><dd>Match by overlap or by "your box lies inside their box"; say clearly that only people are detected.</dd>
+            <dt>Why</dt><dd>The detector has one class. Matching must follow what users actually draw.</dd>
+          </dl>
+        </article>
+        <article class="problem">
+          <header><h3>A person lost at every occlusion</h3><span class="tag">Baseline, 8 Dec</span></header>
+          <dl>
+            <dt>Saw</dt><dd>Red Jacket's track ended at frame 374 and never came back.</dd>
+            <dt>Cause</dt><dd>Trackers keep an ID only through short gaps. After an occlusion or re-entry the person gets a new number.</dd>
+            <dt>Fix</dt><dd>The describe and link stages: this is the problem the project exists to solve.</dd>
+          </dl>
+        </article>
+        <article class="problem">
+          <header><h3>No maintained ReID library</h3><span class="tag">Describe, 9 Dec</span></header>
+          <dl>
+            <dt>Cause</dt><dd>torchreid is unmaintained and awkward on Windows and Python 3.12.</dd>
+            <dt>Fix</dt><dd>Our own copy of OSNet-AIN with Torchreid's layer names, loading MIT-licensed weights trained on three datasets, checksum verified.</dd>
+            <dt>Why</dt><dd>Multi-dataset weights generalise better to a new camera; owning the code means understanding it.</dd>
+          </dl>
+        </article>
+        <article class="problem">
+          <header><h3>Videos would not play or seek</h3><span class="tag">Lab, 8 Dec</span></header>
+          <dl>
+            <dt>Cause</dt><dd>Browsers can't play AVI, variable frame rates break frame numbers, and seeking needs HTTP range requests.</dd>
+            <dt>Fix</dt><dd>Re-encode to H.264 at a constant frame rate; serve byte ranges; seek to the middle of a frame.</dd>
+            <dt>Why</dt><dd>Frame f in the browser must be frame f in the pipeline, or every box is misplaced.</dd>
+          </dl>
+        </article>
+        <article class="problem">
+          <header><h3>Detection was slow on first run</h3><span class="tag">Detect, 8 Dec</span></header>
+          <dl>
+            <dt>Cause</dt><dd>Ultralytics' <code>half</code> option is deprecated and fell back to full precision.</dd>
+            <dt>Fix</dt><dd><code>quantize="fp16"</code>: 17 to ~39 frames per second.</dd>
+          </dl>
+        </article>
+        <article class="problem">
+          <header><h3>Small bugs that taught something</h3><span class="tag">Various</span></header>
+          <dl>
+            <dt>Boxes</dt><dd>Drawing did nothing: a CSS <code>display</code> rule beat the <code>hidden</code> attribute.</dd>
+            <dt>Cache</dt><dd>Every upload was named video.mp4, so all videos shared one cache folder.</dd>
+            <dt>Files</dt><dd>The UI could read a half-written run file; reads and writes now share a lock.</dd>
+            <dt>JSON</dt><dd>numpy integers cannot be written to JSON; converted at the source.</dd>
+          </dl>
+        </article>
+        <article class="problem">
+          <header><h3>pip instead of uv</h3><span class="tag">Setup, 8 Dec</span></header>
+          <dl>
+            <dt>Fix</dt><dd>uv with a lockfile, CUDA PyTorch from its own index, dev and lab dependency groups.</dd>
+            <dt>Why</dt><dd>Anyone, including future you, gets exactly the same environment.</dd>
+          </dl>
+        </article>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= decisions -->
+  <section id="why">
+    <div class="wrap">
+      <h2>Why we chose these approaches</h2>
+      <div class="decisions">
+        <div class="decision"><h3>A cache per stage, keyed by settings</h3><p>Experiments change one stage at a time. Re-running only what changed turns a minute-long run into seconds, so trying ideas stays cheap.</p></div>
+        <div class="decision"><h3>Greedy linking first</h3><p>Every greedy step is a readable choice, so failures can be studied in the lab before smarter solvers are compared. E005 proved its weakness, which is exactly why the global solver now sits beside it.</p></div>
+        <div class="decision"><h3>Cheap, explainable cues first</h3><p>Appearance, colour, time and movement can each be shown and argued about. Each must earn its weight by measurement; group context and learned weights come after.</p></div>
+        <div class="decision"><h3>Keep the old versions as options</h3><p>The first time cost, movement cost and solver are still selectable, so the gain of each fix is measured rather than assumed. That is an ablation.</p></div>
+        <div class="decision"><h3>Confidence is the weakest link</h3><p>A person's confidence is the lowest link confidence between them and the tracklet you picked. One doubtful link makes everything beyond it doubtful, and the report must say so.</p></div>
+        <div class="decision"><h3>Detector keeps low-score boxes</h3><p>ByteTrack's second pass recovers people from low-score boxes, and thresholds can be tuned later without running YOLO again.</p></div>
+        <div class="decision"><h3>Ground truth as boxes</h3><p>Track numbers change with every detector or tracker setting. Boxes don't, so one evening of labelling scores every future experiment.</p></div>
+      </div>
+    </div>
+  </section>
+
+  <!-- ======================================================= next -->
+  <section id="next">
+    <div class="wrap">
+      <h2>What is next</h2>
+      <div class="cols">
+        <div class="col">
+          <h3>Verify now</h3>
+          <ul>
+            <li><b>Run the checks and tests:</b> <code>uv run ruff check traceid experiments tests</code> and <code>uv run pytest tests</code>.</li>
+            <li><b>Label 3–5 people</b> on vtest in the lab.</li>
+            <li><b>E006 ablation:</b> change one setting per run and read IDF1 off the Scores tab. Write your prediction first.</li>
+            <li><b>Check the appearance limit</b> against the best cut in the separation histograms.</li>
+          </ul>
+        </div>
+        <div class="col">
+          <h3>Left in the plan</h3>
+          <ul>
+            <li><b>Milestone 1:</b> TrackEval wrapper, MOT17 and DanceTrack data, baseline metrics, SORT from scratch (E002), a command-line tool.</li>
+            <li><b>Milestone 2:</b> score the ReID model on Market-1501.</li>
+            <li><b>Milestone 3:</b> 10 annotated long-occlusion videos, ablation table, failure-analysis script.</li>
+            <li><b>Milestones 4–6:</b> photo and text queries, the appearance report, privacy blur, speed work.</li>
+          </ul>
+        </div>
+        <div class="col">
+          <h3>New ideas to try</h3>
+          <ul>
+            <li><b>Group context (cue 5):</b> who they walk with. The person in E005 was in a group.</li>
+            <li><b>Learned weights:</b> logistic regression on labelled links instead of hand-set weights.</li>
+            <li><b>Re-ranking:</b> "are A and B each other's closest match?" instead of a fixed distance.</li>
+            <li><b>Image size 960</b> for small people, and a lower BoT-SORT proximity threshold.</li>
+            <li><b>Min-cost flow</b> as a fuller global solver.</li>
+          </ul>
+        </div>
+      </div>
+    </div>
+  </section>
+</main>
+
+<footer>
+  <div class="wrap">Sources: docs/plan.md, docs/journal.md (E005, E006), experiments/lab/README.md. Numbers from run r20261209-224228-6cd0 on vtest.avi.</div>
+</footer>
+
+<script>
+const reduce = window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+const NS = "http://www.w3.org/2000/svg";
+
+// ---------------------------------------------------------------- hero animation
+const PEOPLE = [
+  { name: "Person A", color: "#f07c5a", pieces: [[1, 17, 3], [19.5, 38, 27], [55, 79, 64]] },
+  { name: "Person B", color: "#c792ea", pieces: [[0, 11, 1], [13, 31, 12], [34, 49, 31]] },
+  { name: "Person C", color: "#5fd4c4", pieces: [[27, 51, 22], [60, 77, 70]] },
+];
+const HX = (s) => 170 + (s / 80) * 800;
+const HY = (i) => 62 + i * 62;
+
+function buildHero() {
+  let h = "";
+  for (let s = 0; s <= 80; s += 10) {
+    h += `<text class="axis-text" x="${HX(s)}" y="18" text-anchor="middle">${s} s</text>`;
+    h += `<line class="axis-line" x1="${HX(s)}" x2="${HX(s)}" y1="24" y2="30"/>`;
+  }
+  PEOPLE.forEach((p, i) => {
+    const y = HY(i);
+    h += `<line class="lane-line" x1="${HX(0)}" x2="${HX(80)}" y1="${y}" y2="${y}"/>`;
+    h += `<text class="who" x="10" y="${y + 4}"><tspan class="who-tag">unknown</tspan></text>`;
+    h += `<text class="who who-name" x="10" y="${y + 4}" style="fill:${p.color}">${p.name}</text>`;
+    p.pieces.forEach(([a, b, id], k) => {
+      for (let s = a; s <= b; s += 1.6) {
+        const jit = Math.sin(s * 7 + i) * 4;
+        h += `<circle class="dot" cx="${HX(s)}" cy="${y + jit}" r="2.6" style="transition-delay:${(s / 80 * 1.4).toFixed(2)}s"/>`;
+      }
+      h += `<rect class="bar" x="${HX(a)}" y="${y - 11}" width="${HX(b) - HX(a)}" height="22" rx="4" style="--k:${p.color};transition-delay:${(a / 80 * 0.9).toFixed(2)}s, ${(0.2 + k * 0.25).toFixed(2)}s"/>`;
+      h += `<text class="bar-id" x="${HX(a) + 6}" y="${y + 4}" style="transition-delay:${(0.4 + a / 80 * 0.9).toFixed(2)}s">#${id}</text>`;
+      // describe: a small colour chip and a fingerprint stripe above each tracklet
+      const cx = HX(a) + 6;
+      h += `<g class="chip" style="transition-delay:${(a / 80 * 0.8).toFixed(2)}s">
+        <rect x="${cx}" y="${y - 22}" width="9" height="7" rx="1.5" fill="${p.color}"/>
+        <rect x="${cx + 11}" y="${y - 22}" width="9" height="7" rx="1.5" fill="#6b7280"/>
+        <rect x="${cx + 22}" y="${y - 22}" width="22" height="7" rx="1.5" fill="none" stroke="#8fb8ff" stroke-width="1"/>
+      </g>`;
+      if (k > 0) {
+        const prev = p.pieces[k - 1];
+        h += `<line class="bridge" x1="${HX(prev[1])}" x2="${HX(a)}" y1="${y}" y2="${y}" style="--k:${p.color};transition-delay:${(0.3 + k * 0.35 + i * 0.15).toFixed(2)}s"/>`;
+      }
+    });
+  });
+  document.getElementById("hero").innerHTML = h;
+}
+
+const heroTimers = [];
+function playHero() {
+  const svg = document.getElementById("hero");
+  const steps = document.querySelectorAll("#heroSteps li");
+  heroTimers.splice(0).forEach(clearTimeout);
+  svg.setAttribute("class", "");
+  steps.forEach((li) => li.classList.remove("on"));
+  if (reduce) {
+    svg.setAttribute("class", "s1 s2 s3 s4");
+    steps[3].classList.add("on");
+    return;
+  }
+  void svg.getBoundingClientRect(); // restart transitions
+  [300, 2300, 4300, 6100].forEach((t, k) => heroTimers.push(setTimeout(() => {
+    svg.classList.add(`s${k + 1}`);
+    steps.forEach((li, j) => li.classList.toggle("on", j === k));
+  }, t)));
+}
+
+// ---------------------------------------------------------------- E005 replay
+const FX = (f) => 132 + (f / 794) * 758;
+const ROWS = [
+  { id: 3, a: 0, b: 156, y: 44, label: "#3 you picked", own: true },
+  { id: 27, a: 158, b: 403, y: 104, before: "0.182", after: "≈ 0.16", note: "0.2 s later, 0.21 body heights away" },
+  { id: 42, a: 357, b: 521, y: 146, before: "0.140", after: "≈ 0.27", note: "20 s later" },
+  { id: 51, a: 461, b: 794, y: 188, before: "0.174", after: "≈ 0.31", note: "30 s later" },
+  { id: 64, a: 569, b: 794, y: 230, before: "0.118", after: "≈ 0.26", note: "41 s later" },
+];
+
+function buildE005() {
+  let h = `<defs><pattern id="hatch" width="8" height="8" patternUnits="userSpaceOnUse" patternTransform="rotate(45)">
+      <line x1="0" y1="0" x2="0" y2="8" stroke="#e5675f" stroke-width="2" stroke-opacity=".35"/></pattern></defs>`;
+  for (let f = 0; f <= 794; f += 100) {
+    h += `<text class="axis-text" x="${FX(f)}" y="14" text-anchor="middle">${f}</text>`;
+  }
+  h += `<text class="axis-text" x="${FX(794)}" y="14" text-anchor="end" dx="40">frame</text>`;
+  h += `<text class="note-text" x="1000" y="14" text-anchor="middle">link cost</text>`;
+  // the stranded region (first cost only)
+  h += `<g class="strand"><rect x="${FX(157)}" y="86" width="${FX(568) - FX(157)}" height="122" fill="url(#hatch)" rx="4"/>
+        <text class="note-text" x="${(FX(157) + FX(568)) / 2}" y="${82}" text-anchor="middle" style="fill:#e5675f">out of reach after the jump: the forward search only looks after frame 794</text></g>`;
+  for (const r of ROWS) {
+    h += `<text class="row-label" x="10" y="${r.y + 5}">${r.own ? r.label : "#" + r.id}</text>`;
+    h += `<rect class="${r.own ? "" : "cand c" + r.id}" x="${FX(r.a)}" y="${r.y - 11}" width="${FX(r.b) - FX(r.a)}" height="22" rx="4" ${r.own ? 'fill="#f07c5a"' : ""}/>`;
+    if (!r.own) {
+      h += `<text class="note-text" x="${FX(r.b) + 8}" y="${r.y + 4}">${r.b < 700 ? r.note : ""}</text>`;
+      h += `<text class="cost cb ${r.id === 64 ? "win" : ""}" x="1030" y="${r.y + 5}" text-anchor="end">${r.before}</text>`;
+      h += `<text class="cost ca ${r.id === 27 ? "win" : ""}" x="1030" y="${r.y + 5}" text-anchor="end">${r.after}</text>`;
+    }
+  }
+  const from = [FX(156), 44];
+  h += `<path class="link link-before" pathLength="1" d="M${from[0]},${from[1]} C${from[0] + 160},${from[1]} ${FX(569) - 160},230 ${FX(569)},230"/>`;
+  h += `<path class="link link-after" pathLength="1" d="M${from[0]},${from[1]} C${from[0] + 30},${from[1]} ${FX(158) - 30},104 ${FX(158)},104"/>`;
+  document.querySelector("#e005 svg").innerHTML = h;
+}
+
+const VERDICT = {
+  before: "The first cost linked #64, 41 s later (cost 0.118), because long gaps were nearly free. #27, the same person 0.2 s later, cost 0.182 and was never reached again.",
+  after: "With the time cost rising fast and movement judged as surprise, #27 costs about 0.16 and #64 about 0.26, so the short gap wins. Gap filling or the global solver would also recover #27 if a long jump happened anyway.",
+};
+function setE005(mode) {
+  const box = document.getElementById("e005");
+  box.className = "";
+  void box.getBoundingClientRect();
+  box.className = mode;
+  document.querySelectorAll(".toggle .btn").forEach((b) => b.classList.toggle("on", b.dataset.mode === mode));
+  document.getElementById("verdict").textContent = VERDICT[mode];
+}
+
+// ---------------------------------------------------------------- start
+buildHero();
+buildE005();
+setE005("before");
+document.getElementById("heroReplay").onclick = playHero;
+document.querySelectorAll(".toggle .btn").forEach((b) => (b.onclick = () => setE005(b.dataset.mode)));
+
+// play each animation when it scrolls into view
+const seen = new IntersectionObserver((entries) => {
+  for (const e of entries) {
+    if (!e.isIntersecting) continue;
+    if (e.target.id === "hero") playHero();
+    if (e.target.id === "flowRow" && !reduce) e.target.classList.add("play");
+    if (e.target.id === "e005") setE005("before");
+    seen.unobserve(e.target);
+  }
+}, { threshold: 0.35 });
+["hero", "flowRow", "e005"].forEach((id) => seen.observe(document.getElementById(id)));
+</script>
+</body>
+</html>

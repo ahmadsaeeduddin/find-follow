@@ -86,16 +86,24 @@ class VideoReader:
             self._cap.release()
             self._cap = None
 
-    def frames(self) -> Iterator[tuple[int, float, np.ndarray]]:
-        """Yield (frame_index, time_s, image) for every `stride`-th frame."""
+    def frames(self, only: set[int] | None = None) -> Iterator[tuple[int, float, np.ndarray]]:
+        """Yield (frame_index, time_s, image) for every `stride`-th frame.
+
+        With `only`, yield just those frame indices (other frames are skipped cheaply), and
+        stop after the last one.
+        """
         if self._cap is None:
             raise RuntimeError("Use VideoReader as a context manager: `with VideoReader(...)`")
         cap = self._cap
+        last = max(only) if only else None
         index = 0
         while True:
+            if last is not None and index > last:
+                break
             if not cap.grab():
                 break
-            if index % self.stride == 0:
+            wanted = (index in only) if only is not None else (index % self.stride == 0)
+            if wanted:
                 # POS_MSEC after grab() is the timestamp of the grabbed frame.
                 time_s = cap.get(cv2.CAP_PROP_POS_MSEC) / 1000.0
                 ok, image = cap.retrieve()

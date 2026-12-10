@@ -1,0 +1,19 @@
+Adaptive Multi-Cue, Context-Aware Object Tracking and Re-identification for Resource-Constrained Edge Devices:-
+===============================================================================================================
+Proposed Multi-Feature ReID System:-
+----------------------------------
+
+
+1. Appearance Embeddings: Extract and compare numerical representations of a person's appearance using a lightweight ReID model such as OSNet.
+
+2. Multi-Angle Image Crops: Store high-quality crops from different angles and compare them using SSIM, ORB or texture-based similarity.
+
+3. Clothing & Accessories: Track upper-body colour, lower-body colour, clothing patterns, shoes and accessories using HSV histograms and existing object detections.
+
+4. Walking & Movement Patterns: Track walking speed, step length, cadence, direction and acceleration using trajectory history and optional pose estimation.
+
+5. Surrounding Context: Track nearby people, objects, carried belongings, obstacles and spatial relationships within a defined radius.
+
+6. Spatio-Temporal Information: Store last known position, disappearance time, entry/exit zones and physically possible reappearance locations.
+
+(Later). Height & Body Proportions: Estimate physical height using camera calibration and measure body proportions using bounding boxes or lightweight pose estimation.
